@@ -38,12 +38,13 @@ log "=== Backup gestartet: $TIMESTAMP ==="
 log "Datenbank-Dump (docker: $DOCKER)..."
 SQL_FILE="${BACKUP_DIR}/rezepte_db_${TIMESTAMP}.sql"
 $DOCKER exec -i "$DB_CONTAINER" \
-    pg_dump -U "$DB_USER" "$DB_NAME" > "$SQL_FILE" 2>>"$LOG"
-if [ $? -eq 0 ] && [ -s "$SQL_FILE" ]; then
+    pg_dump -U "$DB_USER" "$DB_NAME" > "$SQL_FILE" 2> >(tee -a "$LOG" >&2)
+RC=$?
+if [ $RC -eq 0 ] && [ -s "$SQL_FILE" ]; then
     gzip "$SQL_FILE"
     log "DB OK: rezepte_db_${TIMESTAMP}.sql.gz ($(du -sh "${SQL_FILE}.gz" | cut -f1))"
 else
-    log "FEHLER: DB-Dump fehlgeschlagen (siehe Zeilen oben)"
+    log "FEHLER: DB-Dump fehlgeschlagen (Exit-Code $RC, Meldung siehe oben)"
     rm -f "$SQL_FILE"
 fi
 
