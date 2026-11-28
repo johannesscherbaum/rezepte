@@ -54,6 +54,14 @@ app.use('/api/auth/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 20, valida
 app.use(express.static(path.join(__dirname, 'frontend/public')));
 app.use('/images', express.static(IMAGE_DIR));
 
+// Version und Build-Zeitpunkt, beim Image-Build per GitHub Actions gesetzt
+app.get('/api/version', (req, res) => {
+  res.json({
+    version: process.env.APP_VERSION || 'dev',
+    build_date: process.env.BUILD_DATE || null,
+  });
+});
+
 // API routes
 app.use('/api/auth', authRoutes);
 app.use('/api/groups', groupsRoutes);

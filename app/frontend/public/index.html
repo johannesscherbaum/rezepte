@@ -52,7 +52,8 @@ select.filter-select{background:var(--surface2);border:1px solid var(--border);c
 .dash-rc-info{padding:12px 14px;}
 .dash-rc-title{font-size:14px;font-weight:600;line-height:1.35;margin-bottom:5px;}
 .dash-rc-meta{font-size:12px;color:var(--text2);display:flex;gap:8px;}
-.dash-footer{display:flex;gap:20px;padding:12px 0;border-top:1px solid var(--border);margin-top:auto;}
+.dash-footer{display:flex;flex-wrap:wrap;gap:20px;padding:12px 0;border-top:1px solid var(--border);margin-top:auto;}
+.dash-footer-version{margin-left:auto;color:var(--text3);}
 .dash-footer-stat{font-size:12px;color:var(--text2);}
 .dash-footer-stat strong{color:var(--accent2);font-weight:700;}
 .dash-sidebar{width:280px;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;flex-shrink:0;}
@@ -1215,6 +1216,21 @@ function fmtDuration(mins) {
 function addMinutes(date, mins) { return new Date(date.getTime() + mins * 60000); }
 function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
+// Version und Build-Zeitpunkt (aus dem Image, siehe /api/version), einmal laden
+let APP_VERSION = null;
+function versionText() {
+  if (!APP_VERSION) return '';
+  const d = APP_VERSION.build_date
+    ? new Date(APP_VERSION.build_date).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })
+    : null;
+  return 'Version ' + APP_VERSION.version + (d ? ' · Build ' + d : '');
+}
+fetch('/api/version').then(function(r) { return r.json(); }).then(function(v) {
+  APP_VERSION = v;
+  const el = document.getElementById('appVersion');
+  if (el) el.textContent = versionText();
+}).catch(function() {});
+
 async function api(path, opts) {
   opts = opts || {};
   const r = await fetch('/api'+path, Object.assign({credentials:'include'}, opts, {
@@ -1368,7 +1384,8 @@ async function loadDashboard() {
     '<span style="color:var(--border)">·</span>' +
     '<span class="dash-footer-stat"><strong>'+stats.categories+'</strong> Kategorien</span>' +
     '<span style="color:var(--border)">·</span>' +
-    '<span class="dash-footer-stat"><strong>'+stats.tags+'</strong> Tags</span>';
+    '<span class="dash-footer-stat"><strong>'+stats.tags+'</strong> Tags</span>' +
+    '<span class="dash-footer-stat dash-footer-version" id="appVersion">'+versionText()+'</span>';
 
   // Sidebar categories mit Accordion
   const parentCats = cats.filter(function(c) { return !c.parent_id && c.recipe_count > 0; });
