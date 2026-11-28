@@ -10,7 +10,8 @@ RETENTION_DAYS=30
 DB_CONTAINER="rezepte-db"
 DB_NAME="rezepte"
 DB_USER="rezepte"
-DB_PASS="3Whq*jBmTPWtUKGp"
+# Kein Passwort nötig: pg_dump läuft per "docker exec" im DB-Container
+# und verbindet sich über den lokalen Socket (trust-Authentifizierung).
 
 IMAGES_DIR="/volume1/docker/rezepte/data/images"
 APP_DIR="/volume1/docker/rezepte/app"
@@ -36,7 +37,7 @@ log "=== Backup gestartet: $TIMESTAMP ==="
 # 1. Datenbank als SQL
 log "Datenbank-Dump (docker: $DOCKER)..."
 SQL_FILE="${BACKUP_DIR}/rezepte_db_${TIMESTAMP}.sql"
-PGPASSWORD="$DB_PASS" $DOCKER exec -i "$DB_CONTAINER" \
+$DOCKER exec -i "$DB_CONTAINER" \
     pg_dump -U "$DB_USER" "$DB_NAME" > "$SQL_FILE" 2>>"$LOG"
 if [ $? -eq 0 ] && [ -s "$SQL_FILE" ]; then
     gzip "$SQL_FILE"

@@ -37,7 +37,7 @@ services:
       retries: 10
 
   app:
-    image: rezepte-app:latest
+    image: ghcr.io/johannesscherbaum/rezepte:latest
     container_name: rezepte-app
     restart: unless-stopped
     ports:
@@ -71,8 +71,8 @@ services:
       SMTP_SECURE: "false"
       SMTP_USER: ${SMTP_USER}
       SMTP_PASS: ${SMTP_PASS}
-      SMTP_FROM: "Rezepte App <js@scherbaum.cc>"
-      APP_URL: "https://rezepte.scherbaum.app"
+      SMTP_FROM: ${SMTP_FROM}
+      APP_URL: ${APP_URL}
     labels:
       - "com.centurylinklabs.watchtower.enable=false"
 
