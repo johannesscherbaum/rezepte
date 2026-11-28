@@ -3,7 +3,7 @@ node_modules/
 app/.env
 *.log
 .DS_Store
-.claude/
+.claude/settings.local.json
 app.zip
 db/
 data/images/*

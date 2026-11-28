@@ -8,14 +8,28 @@ Rezept-Verwaltung (Node/Express + PostgreSQL, Vanilla-JS-Frontend), läuft als D
 
 ## Befehle
 
-Es gibt kein Build, keinen Linter und keine Tests. Einziges Script:
+Es gibt kein Build, keinen Linter und keine Tests.
 
 ```bash
+node .github/scripts/check-syntax.js         # Syntax-Check Backend + Inline-<script> der HTML-Seiten (läuft auch in CI)
 cd app/backend && npm install && npm start   # node server.js, braucht erreichbare PostgreSQL (DB_HOST etc.)
-node --check app/backend/routes/<datei>.js   # schneller Syntax-Check
 ```
 
-Deployment: `.github/workflows/docker.yml` baut `app/Dockerfile` (node:20-alpine, sharp/vips) bei Push auf `main` (Änderungen unter `app/`) für linux/amd64 und pusht nach `ghcr.io/johannesscherbaum/rezepte` (Tags `latest` und `sha-…`). Nicht lokal auf dem Pi bauen. Laut `docker-compose.yml` werden `frontend/public`, `routes/`, `services/`, `middleware/`, `db.js` und `server.js` als Volumes vom NAS (`/volume1/docker/rezepte/app/...`) in den Container gemountet. Code-Änderungen wirken also nach Kopieren + Container-Neustart, ohne Image-Rebuild; nur `package.json`-Änderungen brauchen ein neues Image.
+## Deployment
+
+Jeder Push auf `main`, der `app/` ändert, ist nach ca. 10 Minuten live:
+1. `.github/workflows/docker.yml`: Job `check` (Syntax-Check), dann `build`: `app/Dockerfile` für linux/amd64 nach `ghcr.io/johannesscherbaum/rezepte` (Tags `latest`, `sha-<kurz>`). Nicht lokal auf dem Pi bauen.
+2. Auf der NAS holt der Watchtower aus dem **Stallmanager-Stack** (nickfedor/watchtower, Label-Modus, alle 5 Min.) das neue Image und startet `rezepte-app` neu. Dafür trägt die App das Label `com.centurylinklabs.watchtower.enable=true`; die DB nicht. Keinen eigenen Watchtower in diesen Stack aufnehmen.
+
+Der Code steckt im Image, gemountet wird nur `/data` (Bilder). Schemaänderungen in `initDb()` laufen beim Containerstart automatisch, deshalb müssen sie idempotent und abwärtskompatibel sein. Einen Syntaxfehler fängt CI ab, Laufzeitfehler nicht. Rollback: auf der NAS Watchtower im Stallmanager-Stack stoppen, dann `APP_TAG=sha-<kurz>` für den Rezepte-Stack setzen.
+
+## Arbeitsweise mit Issues
+
+Wie beim Stallmanager:
+- Umgesetzt werden Issues mit Label `approved` (`gh issue list --label approved`).
+- Nach jeder abgeschlossenen Aufgabe ohne Rückfrage committen und auf `main` pushen. Commit-Stil: Conventional Commits auf Deutsch (`feat: …`, `fix: …`), kurzer Body, `Refs #<nr>`. Vor dem Push kurz zusammenfassen, was geändert wurde.
+- Danach den CI-Lauf abwarten (`gh run watch`). Wenn er grün ist, im Issue einen Kommentar „## Umgesetzt: …“ schreiben (was sich ändert, aus Nutzersicht, plus Abschnitt „### So testest du“ mit nummerierten Schritten) und das Label `implemented` setzen. Das Issue nicht schließen, das macht der Nutzer nach dem Test.
+- Schlägt CI fehl: Fehler beheben und erneut pushen, kein Kommentar und kein Label vorher.
 
 Secrets und instanzspezifische Werte (`SMTP_FROM`, `APP_URL`) kommen aus `app/.env` (Vorlage `app/.env.example`, nicht eingecheckt). Das Repo ist öffentlich: keine Passwörter, Mailadressen oder Domains in eingecheckte Dateien. `backup.sh` ist ein Synology-Task-Scheduler-Script (pg_dump per `docker exec` ohne Passwort, plus Bilder und Code nach `/volume1/Backups/rezepte`).
 

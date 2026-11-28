@@ -59,6 +59,24 @@ Unbedingt vor dem ersten Start ändern:
 **Option B: Stack via Repository**
 Falls du Git nutzt.
 
+### Automatische Updates
+
+Der Code steckt im Image `ghcr.io/johannesscherbaum/rezepte`, auf der NAS werden nur
+`docker-compose.yml`, `.env` und die Daten gebraucht. Jeder Push auf `main`, der `app/` ändert,
+baut über GitHub Actions ein neues Image (nach bestandenem Syntax-Check). Der Watchtower aus dem
+Stallmanager-Stack ([nickfedor/watchtower](https://github.com/nicholas-fedor/watchtower)) prüft
+alle 5 Minuten und startet die App mit dem neuen Image neu, da sie das Label
+`com.centurylinklabs.watchtower.enable=true` trägt. Die Datenbank wird nicht automatisch aktualisiert.
+
+Voraussetzung: einmalig `sudo docker login ghcr.io -u johannesscherbaum` auf der NAS
+(Token mit `read:packages`, ist für den Stallmanager schon erledigt).
+
+```bash
+# Zurück auf eine ältere Version: Watchtower im Stallmanager-Stack anhalten,
+# sonst holt er wieder latest, dann im Rezepte-Stack APP_TAG setzen
+APP_TAG=sha-<kurz-sha>
+```
+
 ### 5. App aufrufen
 ```
 http://<synology-ip>:3020
