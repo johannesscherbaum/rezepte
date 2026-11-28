@@ -5,14 +5,14 @@ services:
     image: alpine:latest
     container_name: rezepte-init
     restart: "no"
+    # Nur der Datenordner der App. Den DB-Ordner NICHT anfassen: postgres:16-alpine
+    # läuft als uid 70 und setzt seine Rechte beim Start selbst. Ein chown hier
+    # (früher auf 999) sperrt die laufende DB aus ("pg_filenode.map: Permission denied").
     volumes:
-      - /volume1/docker/rezepte/db:/mnt/db
       - /volume1/docker/rezepte/data:/mnt/data
     command: >
       sh -c "
-        chown -R 999:999 /mnt/db &&
         chown -R 1000:1000 /mnt/data &&
-        chmod -R 750 /mnt/db &&
         chmod -R 755 /mnt/data &&
         echo 'Rechte gesetzt.'
       "
