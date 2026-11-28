@@ -246,6 +246,30 @@ router.post('/crawl-text', authMiddleware, requireWriteAccess, async (req, res) 
   }
 });
 
+// Muss vor GET /:id stehen, sonst landet /trash in der /:id-Route.
+// GET Papierkorb – gelöschte Rezepte der eigenen Gruppe
+router.get('/trash', authMiddleware, async (req, res) => {
+  if (!req.user.group_id && req.user.role !== 'admin')
+    return res.json([]);
+  const isAdmin = req.user.role === 'admin';
+  const { rows } = await pool.query(`
+    SELECT r.id, r.title, r.image_path, r.deleted_at,
+           c.name as category_name, c.icon as category_icon, g.name as group_name
+    FROM recipes r
+    LEFT JOIN categories c ON c.id = r.category_id
+    LEFT JOIN groups g ON g.id = r.group_id
+    WHERE r.deleted_at IS NOT NULL
+      ${isAdmin ? '' : 'AND r.group_id = $1'}
+    ORDER BY r.deleted_at DESC
+  `, isAdmin ? [] : [req.user.group_id]);
+  res.json(rows);
+});
+
+// Nicht-numerische IDs (z.B. Tippfehler im Pfad) gleich als 404 beantworten,
+// statt sie an Postgres weiterzugeben (sonst Fehler 22P02 und hängender Request).
+router.param('id', (req, res, next, id) =>
+  /^\d+$/.test(id) ? next() : res.status(404).json({ error: 'Nicht gefunden' }));
+
 // GET single recipe
 router.get('/:id', optionalAuth, async (req, res) => {
   const isAuthed = !!req.user;
@@ -334,24 +358,6 @@ router.delete('/:id', authMiddleware, requireWriteAccess, async (req, res) => {
 
   await pool.query('UPDATE recipes SET deleted_at = NOW() WHERE id = $1', [req.params.id]);
   res.json({ success: true });
-});
-
-// GET Papierkorb – gelöschte Rezepte der eigenen Gruppe
-router.get('/trash', authMiddleware, async (req, res) => {
-  if (!req.user.group_id && req.user.role !== 'admin')
-    return res.json([]);
-  const isAdmin = req.user.role === 'admin';
-  const { rows } = await pool.query(`
-    SELECT r.id, r.title, r.image_path, r.deleted_at,
-           c.name as category_name, c.icon as category_icon, g.name as group_name
-    FROM recipes r
-    LEFT JOIN categories c ON c.id = r.category_id
-    LEFT JOIN groups g ON g.id = r.group_id
-    WHERE r.deleted_at IS NOT NULL
-      ${isAdmin ? '' : 'AND r.group_id = $1'}
-    ORDER BY r.deleted_at DESC
-  `, isAdmin ? [] : [req.user.group_id]);
-  res.json(rows);
 });
 
 // POST Rezept wiederherstellen
