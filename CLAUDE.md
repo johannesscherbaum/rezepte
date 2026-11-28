@@ -26,9 +26,10 @@ Der Code steckt im Image, gemountet wird nur `/data` (Bilder). Schemaänderungen
 ## Arbeitsweise mit Issues
 
 Wie beim Stallmanager:
-- Umgesetzt werden Issues mit Label `approved` (`gh issue list --label approved`).
+- Umgesetzt werden Issues mit Label `approved` (`gh issue list --label approved`), sofern sie noch nicht `in review` sind.
 - Nach jeder abgeschlossenen Aufgabe ohne Rückfrage committen und auf `main` pushen. Commit-Stil: Conventional Commits auf Deutsch (`feat: …`, `fix: …`), kurzer Body, `Refs #<nr>`. Vor dem Push kurz zusammenfassen, was geändert wurde.
-- Danach den CI-Lauf abwarten (`gh run watch`). Wenn er grün ist, im Issue einen Kommentar „## Umgesetzt: …“ schreiben (was sich ändert, aus Nutzersicht, plus Abschnitt „### So testest du“ mit nummerierten Schritten) und das Label `implemented` setzen. Das Issue nicht schließen, das macht der Nutzer nach dem Test.
+- Danach den CI-Lauf abwarten (`gh run watch`) und warten, bis die neue Version live ist (`/api/version` liefert den neuen Kurzhash). Dann im Issue einen Kommentar „## Umgesetzt: …“ schreiben (was sich ändert, aus Nutzersicht, plus Abschnitt „### So testest du“ mit nummerierten Schritten) und das Label `in review` setzen. Das Issue nicht schließen, das macht der Nutzer nach dem Test.
+- Dem Nutzer Bescheid geben, dass das Issue umgesetzt und live ist (bei unbeaufsichtigten Läufen per Push-Benachrichtigung).
 - Schlägt CI fehl: Fehler beheben und erneut pushen, kein Kommentar und kein Label vorher.
 
 Secrets und instanzspezifische Werte (`SMTP_FROM`, `APP_URL`) kommen aus `app/.env` (Vorlage `app/.env.example`, nicht eingecheckt). Das Repo ist öffentlich: keine Passwörter, Mailadressen oder Domains in eingecheckte Dateien. `backup.sh` ist ein Synology-Task-Scheduler-Script (pg_dump per `docker exec` ohne Passwort, plus Bilder und Code nach `/volume1/Backups/rezepte`).
